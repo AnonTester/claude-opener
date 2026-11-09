@@ -214,6 +214,7 @@ MyApplet.prototype = {
         this.settings.bind("claudecommand", "claudecommand");
         this.settings.bind("resumelast", "resumelast");
         this.settings.bind("keepterminalopen", "keepterminalopen");
+        this.settings.bind("usetmux", "usetmux");
         this.settings.bind("terminalcommand", "terminalcommand");
         this.settings.bind("editorcommand", "editorcommand");
         this.settings.bind("sortmode", "sortmode");
@@ -376,7 +377,9 @@ MyApplet.prototype = {
                 _hasSessions(this.projectsDir, entry.path)) {
                 claude += " --continue";
             }
-            let command = this.keepterminalopen ? claude + "; exec \"${SHELL:-bash}\"" : claude;
+            let command = this.usetmux && GLib.find_program_in_path("tmux") ?
+                this._tmuxCommand(entry.path, claude) : claude;
+            if (this.keepterminalopen) command += "; exec \"${SHELL:-bash}\"";
             let argv;
 
             let template = (this.terminalcommand || "").trim();
@@ -391,6 +394,19 @@ MyApplet.prototype = {
             global.logError(e);
             this._showNotify(e);
         }
+    },
+
+    // Runs claude in its own tmux session named cc-MMDD-HHMM-<folder>. The session
+    // lives exactly as long as claude does (no remain-on-exit), so it is closed
+    // together with it. A numeric suffix keeps the name unique within the same minute.
+    _tmuxCommand: function(dir, claude) {
+        let stamp = GLib.DateTime.new_now_local().format("%m%d-%H%M");
+        // tmux does not allow "." and ":" in session names.
+        let folder = _basename(dir).replace(/[.:\s]/g, "_");
+        let base = "cc-" + stamp + "-" + folder;
+        return "n=" + _quote(base) + "; i=2; " +
+            "while tmux has-session -t \"=$n\" 2>/dev/null; do n=" + _quote(base) + "-$i; i=$((i+1)); done; " +
+            "tmux new-session -s \"$n\" -c " + _quote(dir) + " " + _quote("bash -ic " + _quote(claude));
     },
 
     _newProjectsBase: function() {

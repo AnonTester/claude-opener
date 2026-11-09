@@ -20,7 +20,7 @@
     "section-launch": {
       "type": "section",
       "title": "Launching",
-      "keys": ["claudecommand", "resumelast", "keepterminalopen", "terminalcommand", "editorcommand"]
+      "keys": ["claudecommand", "resumelast", "usetmux", "keepterminalopen", "terminalcommand", "editorcommand"]
     },
     "section-menu": {
       "type": "section",
@@ -54,6 +54,12 @@
     "default": true,
     "description": "Resume the last session of the project",
     "tooltip": "Adds --continue to the Claude Code command when the project already has a session. Projects without one (e.g. new projects) start normally. Ignored if the command already contains --continue or --resume."
+  },
+  "usetmux": {
+    "type": "switch",
+    "default": true,
+    "description": "Run Claude Code in a tmux session",
+    "tooltip": "Starts a tmux session named cc-MMDD-HHMM-<folder> that is closed together with Claude Code. Ignored if tmux is not installed."
   },
   "keepterminalopen": {
     "type": "switch",
