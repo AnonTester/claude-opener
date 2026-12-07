@@ -19,6 +19,14 @@ function _quote(arg) {
     return "'" + String(arg).replace(/'/g, "'\\''") + "'";
 }
 
+// Variables that mark a process as running inside a Claude Code session.
+const SESSION_MARKERS = [
+    "CLAUDECODE", "AI_AGENT", "CLAUDE_PID", "CLAUDE_EFFORT",
+    "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN"
+];
+
 function _stripFileUri(path) {
     path = String(path || "");
     if (/^file:\/\//.test(path)) path = decodeURIComponent(path.substr(7));
@@ -215,6 +223,8 @@ MyApplet.prototype = {
         this.settings.bind("resumelast", "resumelast");
         this.settings.bind("keepterminalopen", "keepterminalopen");
         this.settings.bind("usetmux", "usetmux");
+        this.settings.bind("useteamclaude", "useteamclaude");
+        this.settings.bind("tokenfile", "tokenfile");
         this.settings.bind("terminalcommand", "terminalcommand");
         this.settings.bind("editorcommand", "editorcommand");
         this.settings.bind("sortmode", "sortmode");
@@ -377,6 +387,7 @@ MyApplet.prototype = {
                 _hasSessions(this.projectsDir, entry.path)) {
                 claude += " --continue";
             }
+            claude = this._claudeLaunchCommand(claude);
             let command = this.usetmux && GLib.find_program_in_path("tmux") ?
                 this._tmuxCommand(entry.path, claude) : claude;
             if (this.keepterminalopen) command += "; exec \"${SHELL:-bash}\"";
@@ -394,6 +405,38 @@ MyApplet.prototype = {
             global.logError(e);
             this._showNotify(e);
         }
+    },
+
+    // Wraps the Claude command so that a resumed session is logged in. Claude Code
+    // needs a login of its own before it talks to anything, and with a long-lived
+    // token (teamclaude login --long-lived) there is none on disk: it only exists
+    // as CLAUDE_CODE_OAUTH_TOKEN. The token is taken from the environment, else from
+    // the configured token file. When the plain "claude" command is routed through
+    // "teamclaude run", the proxy supplies the real credentials, so a placeholder is
+    // enough there. This runs inside the terminal / tmux session itself, as an
+    // already running tmux server would not pass on the applet's environment.
+    _claudeLaunchCommand: function(claude) {
+        let plain = /^claude(\s|$)/.test(claude);
+        let tokenFile = _stripFileUri(this.tokenfile).trim();
+        if (tokenFile.indexOf("~/") === 0) tokenFile = GLib.get_home_dir() + tokenFile.substr(1);
+
+        let prelude = "";
+        if (tokenFile != "")
+            prelude += "[ -n \"$CLAUDE_CODE_OAUTH_TOKEN\" ] || CLAUDE_CODE_OAUTH_TOKEN=$(cat " +
+                _quote(tokenFile) + " 2>/dev/null); ";
+
+        if (this.useteamclaude && plain) {
+            // Whether teamclaude is installed is decided by the shell that runs this: the
+            // applet's own PATH is not the PATH of an interactive shell (~/.bashrc).
+            let unset = SESSION_MARKERS.map(function(name) { return "-u " + name; }).join(" ");
+            let rest = claude.replace(/^claude\s*/, "");
+            claude = "if command -v teamclaude >/dev/null; then " +
+                "export CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN:-sk-ant-oat01-teamclaude-proxy}; " +
+                "env " + unset + " teamclaude run -- " + rest + "; " +
+                "else " + claude + "; fi";
+        }
+        if (prelude != "") prelude += "export CLAUDE_CODE_OAUTH_TOKEN; ";
+        return prelude + claude;
     },
 
     // Runs claude in its own tmux session named cc-MMDD-HHMM-<folder>. The session

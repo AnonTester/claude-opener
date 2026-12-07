@@ -7,6 +7,8 @@ set -u
 PROJECTS_DIR="$HOME/.claude/projects"
 NEW_BASE="${CCOPEN_NEW_DIR:-$HOME/Codeprojects}"
 CLAUDE_CMD="${CCOPEN_CLAUDE:-claude}"
+# Optional file with a long-lived OAuth token (see 'claude setup-token').
+TOKEN_FILE="${CCOPEN_TOKEN_FILE:-}"
 
 usage() {
     cat <<EOF
@@ -20,7 +22,8 @@ Without arguments, shows a list of the Claude Code projects (last used first).
   -f, --fresh       start a new session instead of continuing the last one
   -h, --help        show this help
 
-Environment: CCOPEN_CLAUDE (claude command), CCOPEN_NEW_DIR (base folder for new projects)
+Environment: CCOPEN_CLAUDE (claude command), CCOPEN_NEW_DIR (base folder for new projects),
+             CCOPEN_TOKEN_FILE (file with a long-lived OAuth token), CCOPEN_TEAMCLAUDE=0 (do not use teamclaude)
 EOF
 }
 
@@ -114,8 +117,23 @@ open_project() {
     unset CLAUDECODE AI_AGENT CLAUDE_PID CLAUDE_EFFORT CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_SESSION_ID \
           CLAUDE_CODE_SESSION_ATTENDED CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_EXECPATH \
           CLAUDE_CODE_MESSAGING_SOCKET CLAUDE_CODE_MESSAGING_TOKEN
+
+    # A resumed session must be logged in. A long-lived token only exists as
+    # CLAUDE_CODE_OAUTH_TOKEN: use the environment, else the token file.
+    if [[ -z ${CLAUDE_CODE_OAUTH_TOKEN:-} && -n $TOKEN_FILE && -r $TOKEN_FILE ]]; then
+        CLAUDE_CODE_OAUTH_TOKEN=$(<"$TOKEN_FILE")
+    fi
+    # The plain "claude" command goes through the teamclaude proxy when it is installed
+    # (like the 'claude' alias in an interactive shell). The proxy supplies the real
+    # credentials, so Claude Code only needs some login of its own: a placeholder will do.
+    local cmd=$CLAUDE_CMD
+    if [[ ${CCOPEN_TEAMCLAUDE:-1} != 0 && $cmd =~ ^claude([[:space:]]|$) ]] && command -v teamclaude >/dev/null; then
+        cmd="teamclaude run -- ${cmd#claude}"
+        CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN:-sk-ant-oat01-teamclaude-proxy}
+    fi
+    [[ -n ${CLAUDE_CODE_OAUTH_TOKEN:-} ]] && export CLAUDE_CODE_OAUTH_TOKEN
     # shellcheck disable=SC2086
-    exec $CLAUDE_CMD "${args[@]}"
+    exec $cmd "${args[@]}"
 }
 
 new_project() {

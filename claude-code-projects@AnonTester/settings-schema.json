@@ -20,7 +20,7 @@
     "section-launch": {
       "type": "section",
       "title": "Launching",
-      "keys": ["claudecommand", "resumelast", "usetmux", "keepterminalopen", "terminalcommand", "editorcommand"]
+      "keys": ["claudecommand", "resumelast", "useteamclaude", "tokenfile", "usetmux", "keepterminalopen", "terminalcommand", "editorcommand"]
     },
     "section-menu": {
       "type": "section",
@@ -60,6 +60,19 @@
     "default": true,
     "description": "Run Claude Code in a tmux session",
     "tooltip": "Starts a tmux session named cc-MMDD-HHMM-<folder> that is closed together with Claude Code. Ignored if tmux is not installed."
+  },
+  "useteamclaude": {
+    "type": "switch",
+    "default": true,
+    "description": "Run Claude Code through TeamClaude when installed",
+    "tooltip": "Runs 'teamclaude run -- ...' instead of plain 'claude', like the 'claude' alias in an interactive shell, and supplies the login Claude Code needs to talk to the proxy. Only applies when the Claude command is 'claude'."
+  },
+  "tokenfile": {
+    "type": "filechooser",
+    "select-dir": false,
+    "default": "",
+    "description": "File with a long-lived OAuth token (optional)",
+    "tooltip": "Content is passed as CLAUDE_CODE_OAUTH_TOKEN (as made by 'claude setup-token'), unless that variable is already set. Not needed with TeamClaude; it is then only used instead of the built-in placeholder."
   },
   "keepterminalopen": {
     "type": "switch",

@@ -28,6 +28,13 @@ Environment variables:
 |------------------|-------------------|----------------------------------|
 | `CCOPEN_CLAUDE`  | `claude`          | Command used to start Claude Code |
 | `CCOPEN_NEW_DIR` | `~/Codeprojects`  | Base folder for new projects      |
+| `CCOPEN_TOKEN_FILE` | (none)         | File with a long-lived OAuth token, passed as `CLAUDE_CODE_OAUTH_TOKEN` unless that is already set |
+| `CCOPEN_TEAMCLAUDE` | `1`            | `0` = never run through TeamClaude |
+
+If [TeamClaude](https://www.npmjs.com/package/@karpeleslab/teamclaude) is installed and the command is plain
+`claude`, Claude Code is started with `teamclaude run --`. Claude Code needs a login of its own before it talks to the
+proxy; with a long-lived TeamClaude token there is none on disk, so a placeholder `CLAUDE_CODE_OAUTH_TOKEN` is set
+(the proxy supplies the real credentials). Resumed sessions are therefore logged in.
 
 Requirements: bash, `claude` on the PATH, and `dialog` or `whiptail` for the menu (a plain numbered menu is used
 if neither is installed).
@@ -53,6 +60,8 @@ Panel applet that lists the projects, opens a terminal in the real project folde
 - Menu entries to edit `~/.claude/CLAUDE.md` and `~/.claude/settings.json`.
 - *New project...* asks for a name, creates the folder in the configured base folder (default `~/Codeprojects`)
   and starts Claude Code there.
+- Runs Claude Code through TeamClaude when installed (switch), and sets `CLAUDE_CODE_OAUTH_TOKEN` (placeholder, or
+  the content of a configurable token file) so that resumed sessions are logged in with a long-lived token.
 - Configurable Claude command, terminal command template (`{dir}`, `{cmd}`) and editor command.
 
 ### Install
