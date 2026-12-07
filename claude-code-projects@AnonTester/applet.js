@@ -420,7 +420,8 @@ MyApplet.prototype = {
         let tokenFile = _stripFileUri(this.tokenfile).trim();
         if (tokenFile.indexOf("~/") === 0) tokenFile = GLib.get_home_dir() + tokenFile.substr(1);
 
-        let prelude = "";
+        // Flicker-free rendering off by default (scrolling works better); an existing value wins.
+        let prelude = "export CLAUDE_CODE_NO_FLICKER=${CLAUDE_CODE_NO_FLICKER:-0}; ";
         if (tokenFile != "")
             prelude += "[ -n \"$CLAUDE_CODE_OAUTH_TOKEN\" ] || CLAUDE_CODE_OAUTH_TOKEN=$(cat " +
                 _quote(tokenFile) + " 2>/dev/null); ";

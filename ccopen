@@ -132,6 +132,8 @@ open_project() {
         CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN:-sk-ant-oat01-teamclaude-proxy}
     fi
     [[ -n ${CLAUDE_CODE_OAUTH_TOKEN:-} ]] && export CLAUDE_CODE_OAUTH_TOKEN
+    # Disable the flicker-free renderer by default: scrolling works better without it.
+    export CLAUDE_CODE_NO_FLICKER=${CLAUDE_CODE_NO_FLICKER:-0}
     # shellcheck disable=SC2086
     exec $cmd "${args[@]}"
 }
